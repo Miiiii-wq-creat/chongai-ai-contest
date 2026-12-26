@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" id="themeColorMeta" content="#FAF5EC">
+<title>宠爱 · 宠物行为守护</title>
+<style>
+/* ================= 设计令牌 ================= */
+:root{
+  --bg:#FAF5EC;
+  --card:#FFFEFB;
+  --tint:#F8F1E3;
+  --ink:#4A3E31;
+  --ink2:#9C8D78;
+  --ink3:#C4B6A2;
+  --line:#EEE3CF;
+  /* 主题色（随猫/狗切换，body[data-sp] 覆盖） */
+  --acc:#E0955A;
+  --acc2:#C0763F;
+  --acc-soft:#FAEADC;
+  /* 三级提示色（绿/黄/橙） */
+  --ok:#7BA98C;      --ok-deep:#4C7A5F;   --ok-soft:#E9F2EA;
+  --warn:#D9A441;    --warn-deep:#A87A22;  --warn-soft:#FBF1DA;
+  --bad:#E0674A;      --bad-deep:#B84E35;  --bad-soft:#FBE9E0;
+  --r-lg:20px; --r-md:15px; --r-sm:11px;
+  --shadow:0 6px 18px rgba(74,62,49,.06);
+  --sat:env(safe-area-inset-top, 0px);
+  --sab:env(safe-area-inset-bottom, 0px);
+}
+body[data-sp="cat"]{
+  --acc:#E39B8B; --acc2:#C47869; --acc-soft:#FBEDE8;
+  --paw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='%23E8B7A4' opacity='.28'%3E%3Cellipse cx='38' cy='42' rx='6' ry='8.5'/%3E%3Cellipse cx='60' cy='34' rx='6' ry='8.5'/%3E%3Cellipse cx='82' cy='42' rx='6' ry='8.5'/%3E%3Cpath d='M60 58c-7 0-13 4-13 8s6 6 13 6 13-2 13-6-6-8-13-8z'/%3E%3C/g%3E%3C/svg%3E");
+}
+body[data-sp="dog"]{
+  --paw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='%23E0B58A' opacity='.28'%3E%3Ccircle cx='38' cy='42' r='7'/%3E%3Ccircle cx='60' cy='33' r='7'/%3E%3Ccircle cx='82' cy='42' r='7'/%3E%3Cellipse cx='60' cy='60' rx='15' ry='12'/%3E%3C/g%3E%3C/svg%3E");
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Microsoft YaHei",sans-serif;
+  background:#EDE4D2;color:var(--ink);line-height:1.5;
+  -webkit-font-smoothing:antialiased;overscroll-behavior:none;
+}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
+::selection{background:var(--acc-soft)}
+
+/* ================= 手机壳（桌面演示 iPhone 形态） ================= */
+.desk-note{display:none}
+#app{
+  background:var(--bg);
+  background-image:var(--paw, none);
+  background-size:190px;
+  height:100vh;height:100dvh;
+  max-width:480px;margin:0 auto;
+  display:flex;flex-direction:column;position:relative;overflow:hidden;
+}
+@media (min-width:700px){
+  .desk-note{
+    display:block;max-width:430px;margin:20px auto 6px;text-align:center;
+    color:var(--ink2);font-size:12px;letter-spacing:.12em;
+  }
+  body{padding:0}
+  #app{
+    height:min(860px,calc(100dvh - 70px));
+    border-radius:44px;
+    box-shadow:0 30px 70px rgba(74,62,49,.22),0 0 0 1px rgba(74,62,49,.06);
+    /* 灵动岛示意（桌面演示；真机由 env(safe-area-inset-*) 生效） */
+  }
+  #app::before{
+    content:"";position:absolute;top:10px;left:50%;transform:translateX(-50%);
+    width:110px;height:26px;border-radius:15px;background:#1E1913;z-index:90;
+  }
+  #app::after{ /* Home 小黑条示意 */
+    content:"";position:absolute;bottom:8px;left:50%;transform:translateX(-50%);
+    width:120px;height:5px;border-radius:99px;background:rgba(74,62,49,.28);z-index:95;pointer-events:none;
+  }
+}
+
+/* ================= 顶栏（含 iOS 顶部安全区） ================= */
+#topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:calc(14px + var(--sat)) 18px 10px;flex:none;
+}
+.brand{display:flex;align-items:center;gap:9px}
+.brand .logo{width:30px;height:30px;flex:none}
+.brand .logo svg{width:100%;height:100%;display:block}
+.brand h1{font-size:19px;font-weight:700;letter-spacing:.02em}
+.brand small{display:block;font-size:10.5px;color:var(--ink2);font-weight:500;letter-spacing:.14em;margin-top:1px}
+.device-chip{
+  display:flex;align-items:center;gap:7px;
+  background:var(--card);border:1px solid var(--line);
+  border-radius:999px;padding:5px 11px;font-size:11.5px;color:var(--ink2);
+  box-shadow:var(--shadow);
+}
+.device-chip .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.device-chip.off .dot{background:var(--ink3)}
+.device-chip.off .sig{opacity:.3}
+.device-chip .sig{display:flex;align-items:flex-end;gap:1.5px;height:10px}
+.device-chip .sig i{width:2.5px;border-radius:2px;background:var(--ink2);display:block}
+.device-chip .sig i:nth-child(1){height:4px}
+.device-chip .sig i:nth-child(2){height:6px}
+.device-chip .sig i:nth-child(3){height:8px}
+.device-chip .sig i:nth-child(4){height:10px}
+.device-chip .sig i.dim{opacity:.22}
+.device-chip.lowb{color:var(--warn-deep)}
+
+/* ================= 主体与页签（底部含小黑条安全区） ================= */
+#main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.page{display:none;padding:2px 16px 26px}
+.page.on{display:block;animation:pageIn .28s ease both}
+@keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#tabbar{
+  flex:none;display:flex;
+  background:rgba(255,254,251,.97);
+  border-top:1px solid var(--line);
+  padding-bottom:max(9px, var(--sab));
+}
+#tabbar button{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:8px 0 8px;font-size:10.5px;color:var(--ink2);
+  position:relative;transition:color .2s;
+}
+#tabbar button.active{color:var(--acc2);font-weight:600}
+#tabbar .badge{
+  position:absolute;top:3px;right:calc(50% - 26px);
+  min-width:16px;height:16px;border-radius:999px;
+  background:var(--bad);color:#fff;font-size:10px;line-height:16px;
+  padding:0 4px;font-weight:600;
+}
+#tabbar .ico{width:23px;height:23px;display:block}
+#tabbar .ico svg{display:block;width:100%;height:100%}
+
+/* ================= 通用卡片 ================= */
+.card{
+  background:var(--card);border:1px solid var(--line);
+  border-radius:var(--r-lg);box-shadow:var(--shadow);
+  padding:16px;margin-top:14px;position:relative;
+}
+.card h3{font-size:14px;font-weight:650;display:flex;align-items:center;gap:6px}
+.card h3 .sub{margin-left:auto;font-size:11.5px;color:var(--ink2);font-weight:500}
+.foot-note{
+  margin-top:18px;padding:10px 14px;text-align:center;font-size:11px;color:var(--ink2);line-height:1.7;
+  background:var(--tint);border-radius:var(--r-md);
+}
+.foot-note b{color:var(--bad-deep);font-weight:600}
+.chip{
+  display:inline-flex;align-items:center;gap:4px;
+  border-radius:999px;padding:2.5px 10px;font-size:11px;font-weight:600;
+}
+.chip.ok{background:var(--ok-soft);color:var(--ok-deep)}
+.chip.warn{background:var(--warn-soft);color:var(--warn-deep)}
+.chip.bad{background:var(--bad-soft);color:var(--bad-deep)}
+.chip.gray{background:#F2EBDD;color:var(--ink2)}
+.chip.acc{background:var(--acc-soft);color:var(--acc2)}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  background:var(--acc);color:#fff;font-weight:600;
+  border-radius:999px;padding:9px 20px;font-size:13.5px;
+  transition:transform .12s ease,opacity .2s;box-shadow:0 4px 12px var(--acc-soft);
+}
+.btn:active{transform:scale(.96)}
+.btn.ghost{background:var(--acc-soft);color:var(--acc2);box-shadow:none}
+.btn.plain{background:var(--tint);color:var(--ink2);box-shadow:none}
+.btn.danger{background:var(--bad-soft);color:var(--bad-deep);box-shadow:none}
+.num{font-variant-numeric:tabular-nums}
+
+/* ================= 首页 ================= */
+.pet-card{display:flex;align-items:center;gap:13px}
+.pet-card .ava{
+  width:58px;height:58px;flex:none;border-radius:50%;
+  background:#fff;border:2px solid var(--acc-soft);
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+}
+.pet-card .ava svg{width:48px;height:48px}
+.pet-card .info{flex:1;min-width:0}
+.pet-card .info .nm{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
+.pet-card .info .meta{font-size:11.5px;color:var(--ink2);margin-top:3px;letter-spacing:.02em}
+.live-card{position:relative;overflow:hidden}
+.live-card .wm{
+  position:absolute;right:-14px;top:-12px;width:110px;height:110px;opacity:.07;pointer-events:none;
+}
+.live-card .wm svg{width:100%;height:100%}
+.live-inner{display:flex;flex-direction:column;align-items:center;padding:6px 0 2px;position:relative}
+.ring{
+  width:132px;height:132px;border-radius:50%;
+  background:var(--ok-soft);
+  display:flex;align-items:center;justify-content:center;
+  font-size:50px;line-height:1;position:relative;
+  animation:breathe 4.2s ease-in-out infinite;
+}
+.ring::after{
+  content:"";position:absolute;inset:-11px;border-radius:50%;
+  border:2px solid rgba(123,169,140,.28);
+}
+.live-card.warn .ring{background:var(--warn-soft)}
+.live-card.warn .ring::after{border-color:rgba(217,164,65,.32)}
+.live-card.alerting .ring{
+  background:var(--bad-soft);
+  animation:alarmPulse 1.1s ease-in-out infinite;
+}
+.live-card.alerting .ring::after{border-color:rgba(224,103,74,.35)}
+@keyframes breathe{
+  0%,100%{box-shadow:0 0 0 0 rgba(123,169,140,.20)}
+  55%{box-shadow:0 0 0 20px rgba(123,169,140,0)}
+}
+@keyframes alarmPulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(224,103,74,.30)}
+  60%{box-shadow:0 0 0 18px rgba(224,103,74,0)}
+}
+.live-name{font-size:21px;font-weight:700;margin-top:13px;letter-spacing:.02em}
+.live-card.alerting .live-name{color:var(--bad-deep)}
+.live-time{font-size:11.5px;color:var(--ink2);margin-top:5px}
+.live-time .num{font-weight:600;color:var(--ink)}
+.live-tip{
+  margin-top:13px;font-size:12.5px;color:var(--ink2);
+  background:var(--tint);border-radius:var(--r-md);padding:9px 13px;
+  text-align:center;line-height:1.6;
+}
+.live-card.alerting .live-tip{background:var(--bad-soft);color:var(--bad-deep)}
+.live-card.warn .live-tip{background:var(--warn-soft);color:var(--warn-deep)}
+.level-strip{
+  display:flex;gap:6px;margin-top:9px;justify-content:center;flex-wrap:wrap;
+}
+.baseline-note{
+  display:flex;align-items:center;gap:8px;justify-content:center;
+  margin-top:11px;font-size:11.5px;color:var(--ink2);
+  background:var(--tint);border-radius:var(--r-sm);padding:7px 12px;
+}
+.baseline-note.building{color:var(--warn-deep);background:var(--warn-soft)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+.grid3 .cell{background:var(--tint);border-radius:var(--r-md);padding:11px 6px 9px;text-align:center}
+.grid3 .cell .v{font-size:19px;font-weight:750}
+.grid3 .cell .v small{font-size:11px;font-weight:500;color:var(--ink2);margin-left:2px}
+.grid3 .cell .k{font-size:10.5px;color:var(--ink2);margin-top:2px}
+.grid3 .cell.bad .v{color:var(--bad-deep)}
+.mini-alert{
+  display:flex;align-items:center;gap:10px;
+  background:var(--bad-soft);border:1px solid #F2CFC2;
+  border-radius:var(--r-md);padding:10px 13px;margin-top:13px;
+}
+.mini-alert.wlevel{background:var(--warn-soft);border-color:#EDD9A8}
+.mini-alert .em{font-size:20px;flex:none}
+.mini-alert .tx{flex:1;min-width:0}
+.mini-alert .tx b{font-size:12.5px;color:var(--bad-deep);display:block}
+.mini-alert.wlevel .tx b{color:var(--warn-deep)}
+.mini-alert .tx span{font-size:11px;color:var(--ink2)}
+.mini-alert .go{color:var(--bad-deep);font-size:12px;font-weight:600;flex:none}
+.mini-alert.wlevel .go{color:var(--warn-deep)}
+.guide-strip{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 2px;scrollbar-width:none}
+.guide-strip::-webkit-scrollbar{display:none}
+.guide-pill{
+  flex:none;display:flex;align-items:center;gap:6px;
+  background:var(--tint);border-radius:999px;
+  padding:7px 13px;font-size:12px;color:var(--ink);font-weight:600;
+}
+.guide-pill .em{font-size:15px}
+.demo-card{
+  background:var(--tint);border:1px dashed #DDCBB0;border-radius:var(--r-md);
+  padding:11px 14px;margin-top:14px;display:flex;align-items:center;gap:10px;
+}
+.demo-card .tx{flex:1;font-size:11px;color:var(--ink2);line-height:1.55}
+.demo-card .tx b{color:var(--ink);font-weight:600}
+.demo-card button{flex:none}
+
+/* ================= 记录页 ================= */
+.date-strip{display:flex;gap:7px;overflow-x:auto;padding:14px 2px 2px;scrollbar-width:none}
+.date-strip::-webkit-scrollbar{display:none}
+.date-chip{
+  flex:none;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--r-md);padding:8px 0;width:56px;text-align:center;
+  transition:all .18s;
+}
+.date-chip .w{font-size:10.5px;color:var(--ink2)}
+.date-chip .d{font-size:15px;font-weight:700;margin-top:1px}
+.date-chip.on{background:var(--acc);border-color:var(--acc)}
+.date-chip.on .w{color:rgba(255,255,255,.85)}
+.date-chip.on .d{color:#fff}
+.sum-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:13px}
+.sum-grid .cell{background:var(--tint);border-radius:var(--r-md);padding:10px 6px;text-align:center}
+.sum-grid .cell .v{font-size:17px;font-weight:750}
+.sum-grid .cell .v small{font-size:10.5px;font-weight:500;color:var(--ink2)}
+.sum-grid .cell .k{font-size:10.5px;color:var(--ink2);margin-top:2px}
+.bars{margin-top:12px;display:flex;flex-direction:column;gap:9px}
+.bar-row{display:flex;align-items:center;gap:9px}
+.bar-row .em{font-size:15px;width:22px;flex:none;text-align:center}
+.bar-row .nm{font-size:11.5px;width:76px;flex:none;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .track{flex:1;height:9px;background:#F3EBDA;border-radius:99px;overflow:hidden}
+.bar-row .fill{display:block;height:100%;background:var(--bad);border-radius:99px;min-width:0;transition:width .5s ease}
+.bar-row .ct{font-size:11px;color:var(--ink2);width:32px;flex:none;text-align:right;font-variant-numeric:tabular-nums}
+.chart-x{display:flex;justify-content:space-between;margin-top:6px;font-size:10px;color:var(--ink3)}
+.tl-group{margin-top:16px}
+.tl-group h4{
+  font-size:11.5px;color:var(--ink2);font-weight:600;
+  display:flex;align-items:center;gap:8px;margin-bottom:2px;
+}
+.tl-group h4::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ink3)}
+.tl-list{margin-left:3px;border-left:2px solid var(--line);padding-left:15px}
+.tl-item{position:relative;display:flex;align-items:center;gap:10px;padding:9px 2px}
+.tl-item::before{
+  content:"";position:absolute;left:-21px;top:50%;transform:translateY(-50%);
+  width:10px;height:10px;border-radius:50%;
+  background:var(--bg);border:2.5px solid var(--ink3);
+}
+.tl-item.ab::before{border-color:var(--bad)}
+.tl-item.ok::before{border-color:var(--ok)}
+.tl-item .em{font-size:19px;flex:none}
+.tl-item .tx{flex:1;min-width:0}
+.tl-item .tx b{font-size:13px;font-weight:650;display:block}
+.tl-item .tx span{font-size:11px;color:var(--ink2)}
+.tl-item .rt{flex:none;text-align:right}
+.tl-item .rt .t{font-size:11.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.tl-item .rt .c{margin-top:3px;display:flex;gap:4px;justify-content:flex-end}
+.empty{padding:34px 10px;text-align:center;color:var(--ink2);font-size:12.5px;line-height:1.8}
+.empty .em{font-size:30px;display:block;margin-bottom:6px;opacity:.6}
+
+/* ================= 告警页 ================= */
+.wk-sum{display:flex;align-items:center;gap:14px}
+.wk-sum .bigs{display:flex;gap:12px}
+.wk-sum .big{font-size:26px;font-weight:800;line-height:1}
+.wk-sum .big small{font-size:11px;font-weight:500;color:var(--ink2)}
+.wk-sum .big.warn{color:var(--warn-deep)}
+.wk-sum .big.bad{color:var(--bad-deep)}
+.wk-sum .desc{flex:1;font-size:11.5px;color:var(--ink2);line-height:1.7}
+.alert-group{margin-top:18px}
+.alert-group h4{
+  font-size:12px;color:var(--ink2);font-weight:600;
+  padding:0 2px 7px;display:flex;align-items:center;gap:6px;
+}
+.alert-item{
+  display:flex;align-items:center;gap:12px;
+  background:var(--card);border:1px solid var(--line);
+  border-radius:var(--r-md);padding:12px 13px;margin-bottom:9px;
+  box-shadow:var(--shadow);cursor:pointer;transition:transform .12s;
+}
+.alert-item:active{transform:scale(.985)}
+.alert-item.lv-orange{border-color:#F2CFC2}
+.alert-item.lv-yellow{border-color:#EDD9A8}
+.alert-item .em{
+  width:42px;height:42px;flex:none;border-radius:13px;
+  background:var(--bad-soft);display:flex;align-items:center;justify-content:center;
+  font-size:20px;
+}
+.alert-item.lv-yellow .em{background:var(--warn-soft)}
+.alert-item .tx{flex:1;min-width:0}
+.alert-item .tx b{font-size:13.5px;font-weight:650;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.alert-item .tx .row{font-size:11.5px;color:var(--ink2);margin-top:3px;font-variant-numeric:tabular-nums}
+.alert-item .tx .basis{
+  font-size:11px;color:var(--ink2);margin-top:4px;line-height:1.5;
+  background:var(--tint);border-radius:8px;padding:5px 8px;
+}
+.alert-item .tx .note{font-size:11px;color:var(--ink2);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.alert-item .st{flex:none}
+.alert-item.done .em{background:var(--tint)}
+.alert-item.done .tx b{color:var(--ink2)}
+.cooldown-note{
+  margin-top:10px;font-size:11px;color:var(--ink3);text-align:center;line-height:1.6;
+}
+
+/* ================= 我的页 ================= */
+.profile{display:flex;align-items:center;gap:14px}
+.profile .ava{width:66px;height:66px;flex:none;border-radius:50%;background:#fff;border:2px solid var(--acc-soft);display:flex;align-items:center;justify-content:center}
+.profile .ava svg{width:54px;height:54px}
+.profile .tx{flex:1;min-width:0}
+.profile .tx .nm{font-size:18px;font-weight:750;display:flex;align-items:center;gap:7px}
+.profile .tx .meta{font-size:12px;color:var(--ink2);margin-top:4px;line-height:1.7}
+.dev-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.dev-row:last-child{border-bottom:none}
+.dev-row .k{font-size:12.5px;color:var(--ink2);width:86px;flex:none}
+.dev-row .v{flex:1;font-size:13px;font-weight:600;text-align:right}
+.battery{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.battery .shell{
+  width:38px;height:17px;border:1.5px solid var(--ink2);border-radius:4.5px;
+  position:relative;padding:2px;display:flex;gap:2px;overflow:hidden;
+}
+.battery .shell::after{content:"";position:absolute;right:-4px;top:4.5px;width:2.5px;height:8px;background:var(--ink2);border-radius:0 2px 2px 0}
+.battery .cell{flex:1;background:var(--ok);border-radius:2px}
+.battery .cell.low{background:var(--warn)}
+.battery .cell.none{background:#EFE6D4}
+.battery .pct{font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.warn-strip{
+  margin-top:11px;display:flex;gap:8px;align-items:flex-start;
+  background:var(--warn-soft);border-radius:var(--r-sm);
+  padding:9px 12px;font-size:11.5px;color:var(--warn-deep);line-height:1.6;
+}
+.warn-strip.err{background:var(--bad-soft);color:var(--bad-deep)}
+.set-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.set-row:last-child{border-bottom:none}
+.set-row .em{font-size:17px;width:26px;text-align:center;flex:none}
+.set-row .tx{flex:1}
+.set-row .tx b{font-size:13px;font-weight:650;display:block}
+.set-row .tx span{font-size:11px;color:var(--ink2);display:block;margin-top:1px;line-height:1.55}
+.switch{position:relative;width:44px;height:25px;flex:none}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}
+.switch .tr{position:absolute;inset:0;border-radius:99px;background:#E8DCC8;transition:background .22s}
+.switch .kn{
+  position:absolute;top:2.5px;left:3px;width:20px;height:20px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 4px rgba(74,62,49,.25);transition:transform .22s;
+}
+.switch input:checked + .tr{background:var(--ok)}
+.switch input:checked ~ .kn{transform:translateX(18px)}
+.switch input:focus-visible + .tr{outline:2px solid var(--acc);outline-offset:2px}
+.field{margin-top:12px}
+.field label{display:block;font-size:11.5px;color:var(--ink2);margin-bottom:5px;font-weight:600}
+.field input,.field textarea{
+  width:100%;background:var(--tint);border:1px solid var(--line);
+  border-radius:var(--r-sm);padding:9px 12px;font-size:13.5px;color:var(--ink);
+}
+.field textarea{min-height:66px;resize:none;line-height:1.55}
+.about-txt{font-size:12px;color:var(--ink2);line-height:1.85}
+.about-txt b{color:var(--ink)}
+.mini-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.mini-btn{
+  background:var(--tint);border:1px solid var(--line);color:var(--ink);
+  border-radius:999px;padding:6px 14px;font-size:12px;font-weight:600;
+}
+.mini-btn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.mini-btn.danger{color:var(--bad-deep);background:var(--bad-soft);border-color:#F2CFC2}
+.mark-btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.sp-cards{display:flex;gap:10px;margin-top:12px}
+.sp-card{
+  flex:1;background:var(--tint);border:2px solid transparent;border-radius:var(--r-md);
+  padding:12px 6px 10px;text-align:center;transition:all .2s;
+}
+.sp-card svg{width:44px;height:44px;margin:0 auto;display:block}
+.sp-card b{font-size:13px;display:block;margin-top:4px}
+.sp-card span{font-size:10.5px;color:var(--ink2)}
+.sp-card.on{border-color:var(--acc);background:var(--acc-soft)}
+
+/* ================= 弹层（底部抽屉，含底部安全区） ================= */
+#overlay{
+  position:absolute;inset:0;background:rgba(74,62,49,.34);
+  opacity:0;pointer-events:none;transition:opacity .25s;z-index:40;
+}
+#overlay.show{opacity:1;pointer-events:auto}
+#sheet{
+  position:absolute;left:0;right:0;bottom:0;z-index:50;
+  background:var(--card);border-radius:22px 22px 0 0;
+  max-height:76%;display:flex;flex-direction:column;
+  transform:translateY(105%);transition:transform .3s cubic-bezier(.32,.72,.25,1);
+}
+#sheet.show{transform:translateY(0)}
+.sheet-head{flex:none;padding:8px 18px 10px;border-bottom:1px solid var(--line);position:relative;text-align:center}
+.sheet-head .grip{width:36px;height:4px;border-radius:99px;background:var(--ink3);margin:4px auto 8px}
+.sheet-head h3{font-size:15px;font-weight:700;padding-right:30px}
+.sheet-x{position:absolute;right:12px;top:12px;width:30px;height:30px;border-radius:50%;background:var(--tint);color:var(--ink2);font-size:15px;line-height:30px}
+#sheetBody{overflow-y:auto;padding:16px 18px calc(20px + var(--sab))}
+.sheet-actions{display:flex;gap:10px;margin-top:16px}
+.sheet-actions .btn{flex:1}
+.guide-em{font-size:44px;text-align:center;display:block;margin:6px 0 8px}
+.guide-why{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.guide-why .chip{font-size:11px}
+.guide-advice{
+  display:flex;gap:8px;align-items:center;margin-top:12px;
+  background:var(--acc-soft);border-radius:var(--r-sm);
+  padding:10px 13px;font-size:12px;color:var(--acc2);line-height:1.6;
+}
+.guide-advice.err{background:var(--bad-soft);color:var(--bad-deep)}
+.sheet-disclaim{margin-top:14px;font-size:10.5px;color:var(--ink3);line-height:1.7;text-align:center}
+
+/* ================= 告警弹窗（顶部下滑，含顶部安全区） ================= */
+#amodal{
+  position:absolute;left:0;right:0;top:0;z-index:60;
+  background:linear-gradient(180deg,#FFF4EC,#FFFEFB);
+  border-radius:0 0 22px 22px;
+  padding:calc(16px + var(--sat)) 18px 18px;
+  transform:translateY(-110%);transition:transform .38s cubic-bezier(.32,.72,.25,1);
+}
+#amodal.lv-orange{background:linear-gradient(180deg,#FFF1EC,#FFFEFB);border-bottom:1px solid #F2CFC2}
+#amodal.lv-yellow{background:linear-gradient(180deg,#FFF7E4,#FFFEFB);border-bottom:1px solid #EDD9A8}
+#amodal.show{transform:translateY(0)}
+#amodal .ah{display:flex;align-items:center;gap:11px}
+#amodal .ah .em{width:46px;height:46px;border-radius:14px;background:var(--bad-soft);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+#amodal.lv-yellow .ah .em{background:var(--warn-soft)}
+#amodal .ah .t1{font-size:11px;font-weight:700;color:var(--bad-deep);letter-spacing:.1em;display:flex;align-items:center;gap:6px}
+#amodal.lv-yellow .ah .t1{color:var(--warn-deep)}
+#amodal .ah .t2{font-size:16.5px;font-weight:750;margin-top:2px}
+#amodal .ab{font-size:12px;color:var(--ink2);margin:10px 2px 2px;line-height:1.7}
+#amodal .ab .num{color:var(--ink);font-weight:600}
+#amodal .aact{display:flex;gap:10px;margin-top:13px}
+#amodal .aact .btn{flex:1;padding:9px 0}
+
+/* ================= toast / 确认框 ================= */
+#toast{
+  position:absolute;left:50%;bottom:96px;transform:translate(-50%,16px);
+  background:rgba(74,62,49,.92);color:#FFFEFB;
+  border-radius:999px;padding:9px 18px;font-size:12.5px;
+  opacity:0;transition:all .3s;z-index:70;pointer-events:none;
+  max-width:82%;text-align:center;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#cbox{
+  position:absolute;inset:0;z-index:80;display:none;
+  align-items:center;justify-content:center;padding:30px;
+  background:rgba(74,62,49,.4);
+}
+#cbox.show{display:flex}
+.cbox-card{
+  background:var(--card);border-radius:var(--r-lg);
+  padding:20px 20px 16px;max-width:300px;width:100%;
+  animation:pageIn .25s ease both;
+}
+.cbox-card h4{font-size:15px;font-weight:700}
+.cbox-card p{font-size:12.5px;color:var(--ink2);margin-top:8px;line-height:1.7}
+.cbox-card .acts{display:flex;gap:10px;margin-top:16px}
+.cbox-card .acts .btn{flex:1;padding:8px 0}
+.cbox-card .acts .btn.plain{flex:1.2}
+
+/* ================= 首开宠物类型选择层 ================= */
+#onboard{
+  position:absolute;inset:0;z-index:100;background:var(--bg);
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(20px + var(--sat)) 26px calc(20px + var(--sab));text-align:center;
+  background-image:var(--paw, none);background-size:190px;
+}
+#onboard.show{display:flex}
+#onboard .logo-big{width:88px;height:88px;animation:breathe 4s ease-in-out infinite;border-radius:50%;padding:14px;background:var(--acc-soft)}
+#onboard .logo-big svg{width:100%;height:100%}
+#onboard h2{font-size:23px;font-weight:800;margin-top:14px;letter-spacing:.04em}
+#onboard .sub{font-size:12.5px;color:var(--ink2);margin-top:7px;line-height:1.7}
+#onboard .ob-cards{display:flex;gap:14px;margin-top:26px;width:100%;max-width:340px}
+#onboard .ob-card{
+  flex:1;background:var(--card);border:2px solid var(--line);border-radius:22px;
+  padding:20px 8px 16px;transition:transform .15s,border-color .2s;box-shadow:var(--shadow);
+}
+#onboard .ob-card:active{transform:scale(.96)}
+#onboard .ob-card svg{width:64px;height:64px;margin:0 auto;display:block}
+#onboard .ob-card b{font-size:15.5px;display:block;margin-top:8px}
+#onboard .ob-card span{font-size:10.5px;color:var(--ink2);display:block;margin-top:3px}
+#onboard .ob-note{font-size:10.5px;color:var(--ink3);margin-top:20px;line-height:1.6}
+#onboard .ob-foot{
+  margin-top:auto;padding-top:18px;font-size:10.5px;color:var(--ink3);line-height:1.7;
+}
+#onboard .ob-foot b{color:var(--ink2)}
+
+/* ================= 动效偏好 ================= */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
+</style>
+</head>
+<body>
+
+<div class="desk-note">宠爱 · 宠物行为边缘筛查 · 演示环境（当前为模拟数据）</div>
+
+<div id="app">
+
+  <header id="topbar">
+    <div class="brand">
+      <span class="logo" id="brandLogo"></span>
+      <div>
+        <h1>宠爱</h1>
+        <small>端侧行为筛查</small>
+      </div>
+    </div>
+    <div class="device-chip" id="deviceChip"></div>
+  </header>
+
+  <main id="main">
+    <section class="page on" id="pg-home"></section>
+    <section class="page" id="pg-records"></section>
+    <section class="page" id="pg-alerts"></section>
+    <section class="page" id="pg-mine"></section>
+  </main>
+
+  <nav id="tabbar">
+    <button class="active" data-tab="home" aria-label="实时">
+      <span class="ico" id="tabIcoHome"></span>
+      实时
+    </button>
+    <button data-tab="records" aria-label="记录">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5 17 8.5 10.5 12.5 14 20.5 6.5"/></svg></span>
+      记录
+    </button>
+    <button data-tab="alerts" aria-label="告警">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16.5v-5a6 6 0 0 0-12 0v5l-2 2h16z"/><path d="M10.4 20.6a1.9 1.9 0 0 0 3.2 0"/></svg></span>
+      告警
+      <span class="badge" id="tabBadge" hidden></span>
+    </button>
+    <button data-tab="mine" aria-label="我的">
+      <span class="ico" id="tabIcoMine"></span>
+      我的
+    </button>
+  </nav>
+
+  <div id="overlay"></div>
+  <div id="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <div class="grip"></div>
+      <h3 id="sheetTitle">详情</h3>
+      <button class="sheet-x" id="sheetClose" aria-label="关闭">×</button>
+    </div>
+    <div id="sheetBody"></div>
+  </div>
+
+  <div id="amodal" role="alertdialog" aria-modal="true">
+    <div class="ah"><div class="em" id="amEm">⚠️</div><div><div class="t1" id="amLevel">发现异常行为</div><div class="t2" id="amName">异常吠叫</div></div></div>
+    <div class="ab" id="amBody"></div>
+    <div class="aact">
+      <button class="btn ghost" data-act="am:ok">稍后处理</button>
+      <button class="btn" data-act="am:detail">查看详情</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <div id="cbox">
+    <div class="cbox-card">
+      <h4 id="cbTitle">确认操作</h4>
+      <p id="cbText"></p>
+      <div class="acts">
+        <button class="btn plain" id="cbNo">取消</button>
+        <button class="btn danger" id="cbYes">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="onboard" role="dialog" aria-modal="true">
+    <div class="logo-big" id="obLogo"></div>
+    <h2>宠爱</h2>
+    <div class="sub">宠物行为异常边缘筛查 · 配套颈圈端侧识别<br>先告诉我，您养的是——</div>
+    <div class="ob-cards">
+      <button class="ob-card" data-act="ob:pick" data-sp="cat">
+        <span class="ob-face" data-face="cat"></span>
+        <b>猫咪 🐱</b>
+        <span>整套猫咪主题</span>
+      </button>
+      <button class="ob-card" data-act="ob:pick" data-sp="dog">
+        <span class="ob-face" data-face="dog"></span>
+        <b>狗狗 🐶</b>
+        <span>整套狗狗主题</span>
+      </button>
+    </div>
+    <div class="ob-note">选择后自动进入对应主题，之后可在「设置」中随时切换</div>
+    <div class="ob-foot">本系统仅为行为筛查参考，不能替代兽医诊断<br>宠物持续异常请及时就医</div>
+  </div>
+
+</div>
+
+<script>
+"use strict";
+/* =============================================================
+   宠爱 · 宠物行为守护 H5（演示数据版）
+   形态：单文件 H5，零外部依赖；图表为手写 SVG/CSS
+   业务对齐《基于 TinyML 端侧语义提取宠物行为异常边缘筛查系统》：
+   - 颈圈端侧识别，仅上传语义标签（事件类型/置信度/时长/24h频次/已确认或疑似）
+   - 个体 7 日基线 + 绿/黄/橙三级行动提示，每条提示附触发依据
+   - 同类提示 24h 冷却；基线建立期（前 7 天）只记录不告警
+   - 原始音频不上传；不做情绪判定；不替代兽医诊断
+   ============================================================= */
+
+/* ---------- 物种配置 ---------- */
+const SP = {
+  cat: {
+    key:"cat", name:"猫咪", emoji:"🐱", theme:"#F6EFE7",
+    pet: {name:"咪咪", breed:"英国短毛猫", gender:"女孩", age:"2 岁 5 个月", weight:"4.2 kg"},
+    wave:"喵～",
+    intro:"猫咪主题已就绪，演示档案为一只英短妹妹。"
+  },
+  dog: {
+    key:"dog", name:"狗狗", emoji:"🐶", theme:"#FAF5EC",
+    pet: {name:"豆豆", breed:"柴犬", gender:"男孩", age:"3 岁 2 个月", weight:"12.4 kg"},
+    wave:"汪！",
+    intro:"狗狗主题已就绪，演示档案为一只柴犬男孩。"
+  }
+};
+
+/* ---------- 物种脸谱 SVG ---------- */
+function faceSVG(sp, opts){
+  if(sp === "cat"){
+    return `<svg viewBox="0 0 72 72" ${opts||""} aria-hidden="true">
+      <path d="M14 20 L30 12 L28 30 Z" fill="#E39B8B" stroke="#C47869" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M58 20 L42 12 L44 30 Z" fill="#E39B8B" stroke="#C47869" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M19 21 L28.5 16.5 L26.5 27 Z" fill="#F7DED4"/>
+      <path d="M53 21 L43.5 16.5 L45.5 27 Z" fill="#F7DED4"/>
+      <ellipse cx="36" cy="41" rx="25" ry="23" fill="#FFFDF7"/>
+      <ellipse cx="17" cy="46" rx="9" ry="12.5" fill="#F3C3B2" opacity=".5"/>
+      <ellipse cx="55" cy="46" rx="9" ry="12.5" fill="#F3C3B2" opacity=".5"/>
+      <path d="M28.5 34.5q3.5-3 7-0.5" fill="none" stroke="#4A3E31" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M43.5 34.5q-3.5-3-7-0.5" fill="none" stroke="#4A3E31" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M28.6 39.5q3.6-2.8 7 .4M43.4 39.5q-3.6-2.8-7 .4" fill="none" stroke="#4A3E31" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M33.5 47.5q2.5-2 5 0" fill="none" stroke="#C47869" stroke-width="1.7" stroke-linecap="round"/>
+      <path d="M36 49.5v2.8M36 52.3q-3.4 2.6-6.4.4M36 52.3q3.4 2.6 6.4.4" fill="none" stroke="#4A3E31" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M14 40 L2 38 M14 46 L2.5 48 M58 40 L70 38 M58 46 L69.5 48" stroke="#C4B6A2" stroke-width="1.4" stroke-linecap="round"/>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 72 72" ${opts||""} aria-hidden="true">
+    <path d="M15 13 L31 11 L27.5 32 Z" fill="#E0955A" stroke="#C0763F" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M57 13 L41 11 L44.5 32 Z" fill="#E0955A" stroke="#C0763F" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M20 17 L28.5 16 L26 27 Z" fill="#F8E7D3"/>
+    <path d="M52 17 L43.5 16 L46 27 Z" fill="#F8E7D3"/>
+    <ellipse cx="36" cy="41" rx="26" ry="23.5" fill="#FFFDF7"/>
+    <ellipse cx="19" cy="45" rx="9.5" ry="13" fill="#F3B27E" opacity=".55"/>
+    <ellipse cx="53" cy="45" rx="9.5" ry="13" fill="#F3B27E" opacity=".55"/>
+    <circle cx="27.5" cy="36" r="2.6" fill="#4A3E31"/>
+    <circle cx="44.5" cy="36" r="2.6" fill="#4A3E31"/>
+    <circle cx="28.3" cy="35.2" r=".8" fill="#fff"/>
+    <circle cx="45.3" cy="35.2" r=".8" fill="#fff"/>
+    <ellipse cx="36" cy="44" rx="3.8" ry="3" fill="#4A3E31"/>
+    <path d="M36 47v3.5M36 50.5q-4.5 3.4-8.4.4M36 50.5q4.5 3.4 8.4.4" fill="none" stroke="#4A3E31" stroke-width="1.7" stroke-linecap="round"/>
+  </svg>`;
+}
+
+/* ---------- 行为知识库（含物种文案差异） ---------- */
+const B = {
+  sleep:      {n:"睡眠中", e:"😴", t:"ok", tip:"深睡状态，呼吸平稳",
+               d:"深睡是身体修复的重要时段，呼吸平稳、肢体偶有抽动属正常现象。"},
+  lightSleep: {n:"浅睡翻身", e:"💤", t:"ok", tip:"浅睡期翻身、偶尔抽动，属正常",
+               d:"浅睡期容易翻身或耳朵抖动，猫狗都有，属正常睡眠结构。"},
+  rest:       {n:"静息休息", e:"🧘", t:"ok", tip:"清醒但安静趴卧，节律正常",
+               d:"清醒但安静趴卧、观察环境，属于正常休息状态。"},
+  active:     {n:{cat:"活动巡逻", dog:"正常活动"}, e:"🐾", t:"ok", tip:"日常活动节奏正常",
+               d:{cat:"室内走动、跳上跳下的巡逻节奏正常，符合猫的日常习性。",
+                  dog:"走动、进食、互动等日常活动，节奏正常。"}},
+  play:       {n:{cat:"玩耍跑酷", dog:"玩耍运动"}, e:"🎾", t:"ok", tip:"活动量处于健康区间",
+               d:{cat:"追逐玩具、跑酷式活动量处于健康区间。",
+                  dog:"玩耍、散步与互动的运动量处于健康区间。"}},
+
+  scratch: {n:"异常抓挠", e:"✋", t:"ab",
+    why:"皮肤寄生虫｜过敏性皮炎｜湿疹", advice:"建议就医",
+    d:{cat:"短时间内反复抓挠同一部位，提示可能存在皮肤或过敏问题；猫抓挠耳后常与耳道问题相关。",
+       dog:"短时间内反复抓挠同一部位，提示可能存在皮肤或过敏问题；持续抓挠容易破皮感染。"}},
+  vocal: {e:"📢", t:"ab", advice:{cat:"结合情境观察", dog:"结合情境观察"},
+    n:{cat:"频繁叫唤", dog:"异常吠叫"},
+    why:{cat:"发情期｜老年认知变化｜甲状腺功能亢进", dog:"应激｜疼痛｜孤独焦虑"},
+    d:{cat:"短时间内高频次喵叫或嚎叫，可能与发情、老年认知或甲状腺问题有关，可结合情境判断。",
+       dog:"长时间或高频次吠叫、呜咽，可能与应激、疼痛或环境刺激有关，可结合现场情境判断。"}},
+  whine: {n:"呜咽哀鸣", e:"😢", t:"ab",
+    why:"疼痛｜焦虑｜寻求关注", advice:"建议就医",
+    d:"低声呜咽或哀鸣持续出现，可能与疼痛、焦虑或不适有关，建议结合精神与食欲状态观察。"},
+  lick: {e:"💦", t:"ab", advice:"建议就医",
+    n:{cat:"过度理毛", dog:"过度舔舐"},
+    why:{cat:"焦虑｜皮肤不适｜心因性秃毛", dog:"焦虑｜局部瘙痒｜疼痛"},
+    d:{cat:"反复舔舐或啃咬身体固定部位、局部被毛变稀，常见于焦虑或皮肤不适，持续会形成脱毛斑。",
+       dog:"反复舔舐或啃咬爪部、身体固定部位，常见于焦虑、局部瘙痒或疼痛，持续舔舐易造成湿性皮炎。"}},
+  shake: {n:"频繁甩头", e:"💫", t:"ab",
+    why:"耳螨｜外耳炎｜耳道异物", advice:"建议就医",
+    d:"频繁甩头、抓挠耳朵，提示耳道不适，常见于耳螨或外耳炎，越早处理越容易恢复。"},
+  tremor: {n:"异常震颤", e:"🌊", t:"ab",
+    why:"寒冷｜疼痛｜神经系统问题", advice:"建议就医",
+    d:"非寒冷环境下出现持续震颤或发抖，可能与疼痛或神经系统问题有关，需要留意并及时就诊。"},
+  night: {e:"🌙", t:"ab", advice:{cat:"结合情境观察", dog:"结合情境观察"},
+    n:{cat:"夜间频繁游走嚎叫", dog:"夜间异常活动"},
+    why:{cat:"老年认知变化｜甲状腺功能亢进｜环境应激", dog:"疼痛｜焦虑｜老年认知变化"},
+    d:{cat:"夜间长时间游走并伴随嚎叫，超出正常夜行活跃范围，可能与老年认知或甲状腺问题有关。",
+       dog:"夜间反复起身、踱步，可能与疼痛、焦虑或老年认知变化有关，可留意白天状态是否同步变差。"}},
+  lethargy: {n:"活动量骤降", e:"📉", t:"ab",
+    why:"发热｜不适｜情绪低落", advice:"建议就医",
+    d:"全天活动量明显低于近 7 日基线，可能与发热、身体不适或情绪低落有关，建议结合食欲与精神状态判断。"}
+};
+const AB_IDS = ["scratch","vocal","whine","lick","shake","tremor","night","lethargy"];
+const OK_IDS = ["sleep","lightSleep","rest","active","play"];
+const DISCLAIMER = "本系统仅为行为筛查参考，不能替代兽医诊断，宠物持续异常请及时就医。";
+
+/* ---------- 全局状态 ---------- */
+const LS_KEY = "chongai_v1";
+let S = null;
+let selDate = 6;
+let amodalOpenIdx = -1;
+
+function defaultState(species){
+  const st = {
+    species: species || null,
+    pet: null,
+    device: {id:"GW-2026-A1039", bound:true, online:true, battery:78, signal:-58, fw:"V2.3.1"},
+    settings: {
+      alerts:{}, popup:true, sound:false, dnd:false, demo:true
+    },
+    startTs: 0,
+    current: null,
+    records: [],
+    alerts: [],
+    count24: {},      /* 24h 频次（对齐语义标签包字段） */
+    cooldown: {}      /* 同类提示 24h 冷却时间戳 */
+  };
+  AB_IDS.forEach(id => st.settings.alerts[id] = true);
+  return st;
+}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
+function load(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      const st = JSON.parse(raw);
+      if(st && (st.species===null || SP[st.species]) && st.device && st.settings && Array.isArray(st.records)){
+        AB_IDS.forEach(id => { if(!(id in st.settings.alerts)) st.settings.alerts[id] = true; });
+        return st;
+      }
+    }
+  }catch(e){}
+  return null;
+}
+
+/* ---------- 物种文案解析 ---------- */
+function MB(id){
+  const b = B[id], sp = S.species || "dog";
+  const r = {e:b.e, t:b.t, tip:b.tip};
+  ["n","d","why","advice"].forEach(k => {
+    if(b[k] === undefined) return;
+    r[k] = (typeof b[k] === "object" && b[k] !== null) ? (b[k][sp] !== undefined ? b[k][sp] : b[k].dog) : b[k];
+  });
+  return r;
+}
+
+/* ---------- 时间工具 ---------- */
+const pad2 = n => String(n).padStart(2,"0");
+const DAY = 864e5;
+function fmtClock(ts){ const d=new Date(ts); return pad2(d.getHours())+":"+pad2(d.getMinutes()); }
+function dayKey(ts){ const d=new Date(ts); return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate()); }
+function fmtDayLabel(ts){
+  const t = dayKey(Date.now()), y = dayKey(Date.now()-DAY), k = dayKey(ts);
+  if(k===t) return "今天"; if(k===y) return "昨天";
+  return "周"+"日一二三四五六".charAt(new Date(ts).getDay());
+}
+function fmtDur(m){
+  if(m<60) return m+" 分钟";
+  return Math.floor(m/60)+" 小时"+(m%60?(" "+(m%60)+" 分钟"):"");
+}
+function fmtAgo(ts){
+  const s = Math.max(0, Math.floor((Date.now()-ts)/1000));
+  if(s<60) return "刚刚";
+  const m = Math.floor(s/60);
+  if(m<60) return m+" 分钟前";
+  const h = Math.floor(m/60);
+  if(h<24) return h+" 小时前";
+  return fmtDayLabel(ts);
+}
+function segOfDay(ts){
+  const h = new Date(ts).getHours();
+  if(h>=5 && h<11) return "清晨";
+  if(h>=11 && h<14) return "中午";
+  if(h>=14 && h<18) return "下午";
+  if(h>=18 && h<23) return "晚上";
+  return "深夜";
+}
+
+/* ---------- 个体 7 日基线（对齐报告 3.4） ---------- */
+function dayCountOf(id, ts){
+  const k = dayKey(ts);
+  return S.records.filter(r => r.id===id && dayKey(r.ts)===k).length;
+}
+function median7(id){
+  /* 过去 7 日（不含今天）该类型的每日频次中位数 */
+  const arr = [];
+  for(let i=1;i<=7;i++){
+    const n = dayCountOf(id, Date.now()-i*DAY);
+    if(n>0 || true) arr.push(n);
+  }
+  if(!arr.length) return 0;
+  const s = arr.slice().sort((a,b)=>a-b);
+  const mid = Math.floor(s.length/2);
+  return s.length%2 ? s[mid] : (s[mid-1]+s[mid])/2;
+}
+function deviations(){
+  /* 今日各异常类型相对基线的偏离判定（黄/橙） */
+  const out = [];
+  const yesterdayKey = dayKey(Date.now()-DAY);
+  AB_IDS.forEach(id => {
+    const today = dayCountOf(id, Date.now());
+    const med = median7(id);
+    const ratio = med>0 ? today/med : (today>=3 ? 9 : 0);
+    const deviated = med>0 ? (today > med*1.5) : (today >= 3);
+    if(!deviated) return;
+    const yCount = S.records.filter(r=>r.id===id && dayKey(r.ts)===yesterdayKey).length;
+    const yDeviated = med>0 ? (yCount > med*1.5) : (yCount>=3);
+    out.push({id, today, med, ratio, level: yDeviated ? "orange" : "yellow"});
+  });
+  /* 危险组合：夜间异常 + 哀鸣/抓挠/叫唤 同日偏离 → 升级橙 */
+  const nightDev = out.find(x=>x.id==="night");
+  if(nightDev && (out.find(x=>["whine","scratch","vocal"].includes(x.id)))){
+    nightDev.level = "orange";
+    nightDev.combo = true;
+  }
+  return out;
+}
+function basisText(d){
+  const m = MB(d.id);
+  const ratio = d.med>0 ? (d.today/d.med) : null;
+  const ratioTxt = ratio ? "，约为基线的 "+ratio.toFixed(1)+" 倍" : "";
+  return "触发依据：今日「"+m.n+"」"+d.today+" 次，近 7 日中位数 "+d.med+" 次"+ratioTxt+"。"+
+    (d.combo ? "夜间异常与日间症状同日出现，已升级为橙色提示。" : "")+
+    (d.level==="orange" ? "连续两日偏离基线。" : "偏离个体基线。");
+}
+function baselineDays(){
+  return Math.min(7, Math.floor((Date.now()-S.startTs)/DAY)+1);
+}
+function baselineReady(){ return baselineDays() >= 7; }
+
+/* ---------- 种子数据：近 7 天记录与告警（按物种节律） ---------- */
+function genHistory(sp){
+  const recs = [], alerts = [];
+  const now = Date.now();
+  const rnd = (a,b) => a + Math.random()*(b-a);
+  const isCat = sp === "cat";
+
+  for(let d=6; d>=0; d--){
+    const dayStart = new Date(now - d*DAY); dayStart.setHours(0,0,0,0);
+    const base = dayStart.getTime();
+    const end = (d===0) ? now : base + DAY - 1;
+    const push = (h, m, id, dur) => {
+      const ts = base + h*36e5 + m*6e4;
+      if(ts <= end){
+        recs.push({ts, id, dur, confirmed: Math.random()<.8});
+      }
+      return ts <= end;
+    };
+
+    if(isCat){
+      /* 猫：凌晨 4-9 睡、白天多段睡、傍晚与深夜活跃 */
+      let t = 0;
+      while(t < 4*60){ const dur = Math.round(rnd(60,100)); push(Math.floor(t/60), t%60, "sleep", dur); t += dur; }
+      push(4, 30, "active", Math.round(rnd(25,45)));
+      push(6, 20, "rest", Math.round(rnd(40,70)));
+      let day = 7*60;
+      while(day < 18*60){
+        const dur = Math.round(rnd(80,130));
+        push(Math.floor(day/60), day%60, "sleep", dur);
+        day += dur;
+        if(day < 18*60 && Math.random()<.75){ const f = Math.round(rnd(20,45)); push(Math.floor(day/60), day%60, "rest", f); day += f; }
+      }
+      push(18, 30, "active", Math.round(rnd(35,55)));
+      push(20, 10, Math.random()<.5?"play":"active", Math.round(rnd(25,40)));
+      push(22, 30, "active", Math.round(rnd(20,35)));
+      let late = 23*60;
+      while(late < 24*60){ const dur = Math.round(rnd(15,30)); push(Math.floor(late/60), late%60, Math.random()<.7?"rest":"active", dur); late += dur; }
+    }else{
+      /* 狗：夜间 0-6 睡、晨间与傍晚活动 */
+      let t = 0;
+      while(t < 6*60){
+        const dur = Math.round(rnd(70,120));
+        push(Math.floor(t/60), t%60, "sleep", dur);
+        t += dur;
+        const flip = Math.round(rnd(15,35));
+        if(t < 6*60 && Math.random()<.8){ push(Math.floor(t/60), t%60, "lightSleep", flip); t += flip; }
+      }
+      push(6, 30, "active", Math.round(rnd(25,40)));
+      push(7, 50, "rest", Math.round(rnd(30,50)));
+      push(9, 20, Math.random()<.6?"play":"active", Math.round(rnd(20,40)));
+      push(10, 40, "rest", Math.round(rnd(40,70)));
+      push(11, 50, "lightSleep", Math.round(rnd(70,90)));
+      push(14, 10, "active", Math.round(rnd(30,50)));
+      push(15, 40, Math.random()<.5?"play":"rest", Math.round(rnd(30,45)));
+      push(17, 30, "active", Math.round(rnd(40,60)));
+      push(19, 20, "rest", Math.round(rnd(60,90)));
+      push(21, 30, Math.random()<.5?"play":"rest", Math.round(rnd(20,35)));
+      push(22, 40, "sleep", Math.round(rnd(40,70)));
+    }
+
+    /* 异常事件：历史日随机 0~2 条 */
+    if(d > 0){
+      const pool = isCat ? ["lick","vocal","scratch","shake","lick","night"] : ["scratch","vocal","lick","shake","whine","night"];
+      const n = Math.floor(Math.random()*3);
+      for(let i=0;i<n;i++){
+        const id = pool[Math.floor(Math.random()*pool.length)];
+        const h = Math.round(rnd(9,21)), m = Math.round(rnd(0,55)), dur = Math.round(rnd(5,25));
+        if(push(h, m, id, dur)){
+          alerts.push({t: base+h*36e5+m*6e4, id, dur,
+            level: Math.random()<.3 ? "orange" : "yellow",
+            basis:"", status: Math.random()<.4 ? "watch" : "ignore",
+            note:"", confirmed: Math.random()<.8});
+        }
+      }
+    }
+  }
+
+  /* 固定剧本：昨日夜间异常（观察中）+ 今日两条新告警 + 五天前已就医示例 */
+  const yesterday = now - DAY;
+  const yNight = new Date(yesterday); yNight.setHours(23, 41, 0, 0);
+  const nightId = "night";
+  if(yNight.getTime() < now){
+    recs.push({ts: yNight.getTime(), id: nightId, dur: 25, confirmed:true});
+    alerts.unshift({t: yNight.getTime(), id: nightId, dur: 25, level:"yellow", basis:"",
+      status:"watch", note:"半夜起来走动了几次，先观察今晚的情况。", confirmed:true});
+  }
+  const today0 = new Date(); today0.setHours(0,0,0,0);
+  const ev1id = isCat ? "lick" : "lick";
+  const ev1 = today0.getTime() + 10*36e5 + 26*6e4;
+  const ev2id = "scratch";
+  const ev2 = today0.getTime() + Math.min(14, Math.max(9, new Date().getHours()-1))*36e5 + 10*6e4;
+  if(ev1 < now){ recs.push({ts: ev1, id: ev1id, dur: 14, confirmed:true}); alerts.unshift({t: ev1, id: ev1id, dur: 14, level:"yellow", basis:"", status:"new", note:"", confirmed:true}); }
+  if(ev2 < now){ recs.push({ts: ev2, id: ev2id, dur: 8, confirmed:false}); alerts.unshift({t: ev2, id: ev2id, dur: 8, level:"yellow", basis:"", status:"new", note:"", confirmed:false}); }
+  const old0 = new Date(now - 5*DAY); old0.setHours(16, 5, 0, 0);
+  const oldId = "shake";
+  if(old0.getTime() < now){
+    recs.push({ts: old0.getTime(), id: oldId, dur: 12, confirmed:true});
+    alerts.unshift({t: old0.getTime(), id: oldId, dur: 12, level:"yellow", basis:"",
+      status:"vet", note: isCat?"带到医院检查，耳道清洁后已好转。":"带到医院检查，耳道清洁后已好转。", confirmed:true});
+  }
+
+  recs.sort((a,b)=>a.ts-b.ts);
+  alerts.sort((a,b)=>b.t-a.t);
+
+  const h = new Date().getHours();
+  const curId = isCat
+    ? (h>=4 && h<7 ? "active" : (h>=7 && h<18 ? "rest" : (h>=18 && h<23 ? "play" : "active")))
+    : (h>=22 || h<6 ? "sleep" : (h<9 ? "active" : (h<14 ? (h<12?"rest":"lightSleep") : (h<18?"rest":"play"))));
+  return {records: recs, alerts, current: {id:curId, since: now - Math.round(rnd(4,38))*6e4}};
+}
+
+function seed(species){
+  S = defaultState(species);
+  S.species = species;
+  S.pet = JSON.parse(JSON.stringify(SP[species].pet));
+  S.startTs = Date.now() - 7.5*DAY;   /* 基线已建立（演示）；建立中场景见设置页说明 */
+  const g = genHistory(species);
+  S.records = g.records; S.alerts = g.alerts; S.current = g.current;
+  AB_IDS.forEach(id => { S.count24[id] = S.records.filter(r=>r.ts>Date.now()-DAY && r.id===id).length; });
+  save();
+  applySpeciesTheme();
+}
+
+/* ---------- 主题应用 ---------- */
+function applySpeciesTheme(){
+  const sp = S && S.species;
+  document.body.setAttribute("data-sp", sp || "dog");
+  const meta = document.getElementById("themeColorMeta");
+  if(meta && sp) meta.setAttribute("content", SP[sp].theme);
+  document.getElementById("brandLogo").innerHTML = faceSVG(sp, 'style="color:var(--acc)"');
+  document.getElementById("obLogo").innerHTML = faceSVG(sp);
+  document.querySelectorAll("#onboard .ob-face").forEach(el => {
+    el.innerHTML = faceSVG(el.dataset.face === "cat" ? "cat" : "dog");
+  });
+  document.getElementById("tabIcoHome").innerHTML = faceSVG(sp, 'style="width:23px;height:23px;display:block"');
+  document.getElementById("tabIcoMine").innerHTML =
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="13.6" r="5.4"/><path d="M6.5 9.2 8.1 3.6 11 7.6"/><path d="M17.5 9.2 15.9 3.6 13 7.6"/>
+      <circle cx="10.2" cy="13.2" r="1" fill="currentColor" stroke="none"/><circle cx="13.8" cy="13.2" r="1" fill="currentColor" stroke="none"/>
+    </svg>`;
+}
+
+/* ---------- 图表：7 日折线（SVG） ---------- */
+function lineSVG(vals, labels){
+  const W=300, H=88, padX=6, padT=12, padB=14;
+  const max = Math.max(1, ...vals);
+  const n = vals.length;
+  const stepX = (W - padX*2) / Math.max(1, n-1);
+  const yv = v => padT + (1 - v/max) * (H - padT - padB);
+  const pts = vals.map((v,i)=>[padX + i*stepX, yv(v)]);
+  const path = pts.map((p,i)=>(i===0?"M":"L")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+  const area = path + ` L${pts[n-1][0].toFixed(1)} ${H-padB} L${pts[0][0].toFixed(1)} ${H-padB} Z`;
+  const dots = pts.map((p,i)=>
+    `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${i===n-1?4:3}" fill="${i===n-1?"#E0674A":"#E0955A"}" stroke="#FFFEFB" stroke-width="1.5"/>`
+  ).join("");
+  const vLabels = pts.map((p,i)=>
+    `<text x="${p[0].toFixed(1)}" y="${(p[1]-8).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="${vals[i]>0?"#9C8D78":"#C4B6A2"}">${vals[i]}</text>`
+  ).join("");
+  const xLabels = labels.map((l,i)=>
+    `<text x="${(padX + i*stepX).toFixed(1)}" y="${H-2}" text-anchor="middle" font-size="9" fill="#C4B6A2">${l}</text>`
+  ).join("");
+  const grid = `<line x1="${padX}" y1="${(padT+ (H-padT-padB)*0.5).toFixed(1)}" x2="${W-padX}" y2="${(padT+ (H-padT-padB)*0.5).toFixed(1)}" stroke="#F0E6D2" stroke-width="1" stroke-dasharray="3 4"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block" role="img" aria-label="近 7 日异常次数趋势">
+    <defs><linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E0674A" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#E0674A" stop-opacity="0"/>
+    </linearGradient></defs>
+    ${grid}
+    <path d="${area}" fill="url(#lg2)"/>
+    <path d="${path}" fill="none" stroke="#E0674A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    ${dots}${vLabels}${xLabels}
+  </svg>`;
+}
+
+/* ---------- 首页 ---------- */
+function renderDeviceChip(){
+  const el = document.getElementById("deviceChip");
+  const d = S.device;
+  if(!d.bound){
+    el.className = "device-chip";
+    el.innerHTML = `<span class="dot" style="background:var(--ink3)"></span>未绑定`;
+    return;
+  }
+  const q = Math.max(0, Math.min(4, Math.round((d.signal + 100) / 13)));
+  const bars = [1,2,3,4].map(i=>`<i class="${i<=q?"":"dim"}"></i>`).join("");
+  const off = !d.online;
+  const lowb = d.battery <= 20;
+  el.className = "device-chip" + (off?" off":"") + (lowb?" lowb":"");
+  el.innerHTML = `<span class="dot"></span>${off?"离线":(lowb?"低电量":"在线")}${off?"":`<span class="num" style="margin-left:2px">${d.battery}%</span>`}<span class="sig" aria-hidden="true">${bars}</span>`;
+}
+
+function todayOf(id){
+  const k = dayKey(Date.now());
+  return S.records.filter(r => r.id===id && dayKey(r.ts)===k);
+}
+function renderHome(){
+  renderDeviceChip();
+  const c = S.current, m = MB(c.id);
+  const alerting = m.t === "ab";
+  const curCard = document.getElementById("pg-home");
+
+  const tAb = AB_IDS.map(id=>todayOf(id)).flat().filter(r=>dayKey(r.ts)===dayKey(Date.now()));
+  const tSleep = ["sleep","lightSleep"].map(id=>todayOf(id)).flat().reduce((s,r)=>s+r.dur,0);
+  const tMove = ["active","play"].map(id=>todayOf(id)).flat().length;
+
+  /* 基线分级（今日） */
+  const devs = deviations();
+  const worst = devs.find(x=>x.level==="orange") || devs.find(x=>x.level==="yellow") || null;
+  const levelChipHtml = worst
+    ? (worst.level==="orange"
+      ? `<span class="chip bad">持续偏离 · 建议咨询兽医</span>`
+      : `<span class="chip warn">偏离基线 · 建议观察</span>`)
+    : `<span class="chip ok">正常波动</span>`;
+
+  const ready = baselineReady();
+  const bDays = baselineDays();
+  const baselineHtml = ready
+    ? `<div class="baseline-note">个体基线已建立，提示以近 7 日自身数据为参照</div>`
+    : `<div class="baseline-note building">正在建立个体基线（第 ${bDays}/7 天），此阶段仅记录不产生偏离告警</div>`;
+
+  const lastAlert = S.alerts[0];
+  const lastAlertHtml = lastAlert ? `
+    <div class="mini-alert ${lastAlert.level==="yellow"?"wlevel":""}" data-act="alert:open" data-i="0" role="button" tabindex="0">
+      <span class="em">${MB(lastAlert.id).e}</span>
+      <div class="tx"><b>最近一次：${MB(lastAlert.id).n}</b><span>${fmtDayLabel(lastAlert.t)} ${fmtClock(lastAlert.t)} · 持续 ${lastAlert.dur} 分钟</span></div>
+      <span class="go">查看 ›</span>
+    </div>` : "";
+
+  curCard.innerHTML = `
+    <div class="card pet-card">
+      <div class="ava">${faceSVG(S.species)}</div>
+      <div class="info">
+        <div class="nm">${S.pet.name} <span class="chip acc">${SP[S.species].name}</span></div>
+        <div class="meta">${S.pet.breed} · ${S.pet.gender} · ${S.pet.age} · ${S.pet.weight}</div>
+        <div class="meta">颈圈编号 <span class="num">${S.device.bound?S.device.id:"未绑定"}</span></div>
+      </div>
+    </div>
+
+    <div class="card live-card ${alerting?"alerting":(worst&&worst.level==="yellow"?"warn":"")}">
+      <div class="wm">${faceSVG(S.species)}</div>
+      <div class="live-inner">
+        <div class="ring" aria-hidden="true">${m.e}</div>
+        <div class="live-name">${m.n}</div>
+        <div class="level-strip">
+          <span class="chip ${alerting?"bad":"ok"}">${alerting?"发现异常行为":"状态正常"}</span>
+          ${levelChipHtml}
+        </div>
+        <div class="live-time num">已持续 ${fmtDur(Math.max(1,Math.round((Date.now()-c.since)/6e4)))} · 更新于 ${fmtAgo(c.since)}</div>
+        <div class="live-tip">${alerting
+          ? `${m.d}<br><b>建议：</b>${m.advice}`
+          : `${m.tip}，行为节奏正常。`}</div>
+        ${worst?`<div class="live-tip" style="background:${worst.level==="orange"?"var(--bad-soft)":"var(--warn-soft)"};color:${worst.level==="orange"?"var(--bad-deep)":"var(--warn-deep)"}">${basisText(worst)}</div>`:""}
+        ${alerting?`<button class="btn" style="margin-top:12px" data-act="guide" data-id="${c.id}">查看行为建议</button>`:""}
+      </div>
+      ${baselineHtml}
+    </div>
+
+    <div class="grid3">
+      <div class="cell"><div class="v num">${Math.floor(tSleep/60)}<small>小时${tSleep%60?" "+(tSleep%60)+"分":""}</small></div><div class="k">今日睡眠</div></div>
+      <div class="cell"><div class="v num">${tMove}</div><div class="k">活动 / 玩耍</div></div>
+      <div class="cell ${tAb.length?"bad":""}"><div class="v num">${tAb.length}</div><div class="k">今日异常事件</div></div>
+    </div>
+
+    ${lastAlertHtml}
+
+    <div class="card">
+      <h3>行为说明<span class="sub">仅作筛查参考</span></h3>
+      <div class="guide-strip">
+        ${["scratch","vocal","lick","shake"].map(id=>{const mm=MB(id);return `
+          <button class="guide-pill" data-act="guide" data-id="${id}"><span class="em">${mm.e}</span>${mm.n}</button>`;}).join("")}
+        <button class="guide-pill" data-act="guide-all"><span class="em">📖</span>查看全部</button>
+      </div>
+    </div>
+
+    <div class="demo-card">
+      <div class="tx"><b>演示模式${S.settings.demo?"已开启":"已关闭"}</b> · 模拟颈圈端侧识别结果周期推送（${SP[S.species].wave}）</div>
+      <button class="btn ghost" style="padding:7px 14px;font-size:12px" data-act="demo:push">立即推送一次</button>
+    </div>
+
+    <div class="foot-note"><b>本系统仅为行为筛查参考，不能替代兽医诊断，宠物持续异常请及时就医。</b></div>
+  `;
+}
+
+/* ---------- 记录页 ---------- */
+function dayRecords(idx){
+  const k = dayKey(Date.now() - (6-idx)*DAY);
+  return S.records.filter(r => dayKey(r.ts) === k);
+}
+function renderRecords(){
+  const el = document.getElementById("pg-records");
+  const recs = dayRecords(selDate);
+  const isToday = selDate === 6;
+
+  const chips = [];
+  for(let i=0;i<7;i++){
+    const ts = Date.now() - (6-i)*DAY;
+    const d = new Date(ts);
+    chips.push(`<button class="date-chip ${i===selDate?"on":""}" data-act="date" data-i="${i}">
+      <div class="w">${fmtDayLabel(ts)}</div><div class="d num">${d.getMonth()+1}/${d.getDate()}</div>
+    </button>`);
+  }
+
+  const abCount = recs.filter(r=>B[r.id].t==="ab");
+  const sleepMin = recs.filter(r=>["sleep","lightSleep"].includes(r.id)).reduce((s,r)=>s+r.dur,0);
+  const moveN = recs.filter(r=>["active","play"].includes(r.id)).length;
+
+  const abCounts = AB_IDS.map(id => ({id, n: recs.filter(r=>r.id===id).length}));
+  const maxN = Math.max(1, ...abCounts.map(x=>x.n));
+  const barRows = abCounts.filter(x=>x.n>0).map(x=>{
+    const m = MB(x.id);
+    return `<div class="bar-row">
+      <span class="em">${m.e}</span><span class="nm">${m.n}</span>
+      <span class="track"><span class="fill" style="width:${(x.n/maxN*100).toFixed(0)}%"></span></span>
+      <span class="ct">${x.n} 次</span>
+    </div>`;
+  });
+
+  const trendVals = [], trendLabels = [];
+  for(let i=0;i<7;i++){
+    const k = dayKey(Date.now() - (6-i)*DAY);
+    trendVals.push(S.records.filter(r=>dayKey(r.ts)===k && B[r.id].t==="ab").length);
+    trendLabels.push(i===6?"今天":fmtDayLabel(Date.now()-(6-i)*DAY));
+  }
+
+  const groups = {};
+  recs.forEach(r=>{
+    const g = segOfDay(r.ts);
+    (groups[g] = groups[g] || []).push(r);
+  });
+  const segOrder = ["深夜","清晨","中午","下午","晚上"];
+  let tl = "";
+  segOrder.forEach(g=>{
+    if(!groups[g]) return;
+    tl += `<div class="tl-group"><h4>${g}</h4><div class="tl-list">`;
+    groups[g].forEach(r=>{
+      const m = MB(r.id);
+      tl += `<div class="tl-item ${m.t==="ab"?"ab":"ok"}">
+        <span class="em">${m.e}</span>
+        <div class="tx"><b>${m.n}</b><span>${m.tip}</span></div>
+        <div class="rt"><div class="t">${fmtClock(r.ts)}</div><div class="c">
+          <span class="chip ${m.t==="ab"?"bad":"gray"}">${fmtDur(r.dur)}</span>
+          ${r.confirmed?"":'<span class="chip gray">疑似</span>'}
+        </div></div>
+      </div>`;
+    });
+    tl += `</div></div>`;
+  });
+  if(!recs.length){
+    tl = `<div class="empty"><span class="em">🐾</span>${isToday?"今天还没有收到行为数据":"这一天没有记录"}<br>${isToday?"请确认颈圈佩戴与电量情况":""}</div>`;
+  }
+
+  el.innerHTML = `
+    <div class="date-strip">${chips.join("")}</div>
+
+    <div class="card">
+      <h3>${fmtDayLabel(Date.now() - (6-selDate)*DAY)}概览<span class="sub num">${new Date(Date.now()-(6-selDate)*DAY).getMonth()+1}月${new Date(Date.now()-(6-selDate)*DAY).getDate()}日</span></h3>
+      <div class="sum-grid">
+        <div class="cell"><div class="v num">${Math.floor(sleepMin/60)}<small>小时${sleepMin%60?" "+(sleepMin%60)+"分":""}</small></div><div class="k">睡眠时长</div></div>
+        <div class="cell"><div class="v num">${moveN}</div><div class="k">活动次数</div></div>
+        <div class="cell"><div class="v num" style="color:${abCount.length?"var(--bad-deep)":"var(--ink)"}">${abCount.length}</div><div class="k">异常事件</div></div>
+      </div>
+      ${barRows.length?`<h3 style="margin-top:16px">异常行为分布</h3><div class="bars">${barRows.join("")}</div>`:`<div class="live-tip" style="margin-top:14px">当日无异常行为，状态平稳。</div>`}
+    </div>
+
+    <div class="card">
+      <h3>近 7 日异常趋势<span class="sub">次数 / 日</span></h3>
+      <div class="chart-line">${lineSVG(trendVals, trendLabels)}</div>
+    </div>
+
+    <div class="card">
+      <h3>行为时间轴<span class="sub">${recs.length} 条</span></h3>
+      ${tl}
+    </div>
+
+    <div class="foot-note"><b>${DISCLAIMER}</b></div>
+  `;
+}
+
+/* ---------- 告警页 ---------- */
+const ST_META = {
+  new:   {t:"新",      chip:"bad"},
+  watch: {t:"观察中",  chip:"warn"},
+  vet:   {t:"已就医",  chip:"ok"},
+  ignore:{t:"已忽略",  chip:"gray"}
+};
+function lvMeta(lv){ return lv==="orange" ? {t:"橙 · 建议咨询兽医", chip:"bad"} : {t:"黄 · 建议观察", chip:"warn"}; }
+function renderAlerts(){
+  const el = document.getElementById("pg-alerts");
+  const wk = S.alerts.filter(a => Date.now()-a.t < 7*DAY);
+  const newN = S.alerts.filter(a=>a.status==="new").length;
+  const orangeN = wk.filter(a=>a.level==="orange").length;
+  const yellowN = wk.filter(a=>a.level!=="orange").length;
+
+  const groups = {};
+  S.alerts.forEach((a,i)=>{
+    const k = dayKey(a.t);
+    (groups[k] = groups[k] || []).push({a, i});
+  });
+  const keys = Object.keys(groups).sort((x,y)=> y<x?-1:(y>x?1:0));
+  let list = "";
+  keys.forEach(k=>{
+    list += `<div class="alert-group"><h4>${fmtDayLabel(groups[k][0].a.t)}<span class="num" style="font-weight:400;color:var(--ink3)">· ${groups[k].length} 条</span></h4>`;
+    groups[k].forEach(({a,i})=>{
+      const m = MB(a.id), st = ST_META[a.status], lv = lvMeta(a.level);
+      list += `<div class="alert-item lv-${a.level==="orange"?"orange":"yellow"} ${a.status!=="new"?"done":""}" data-act="alert:open" data-i="${i}" role="button" tabindex="0">
+        <div class="em">${m.e}</div>
+        <div class="tx">
+          <b>${m.n} <span class="chip ${lv.chip}" style="transform:scale(.9)">${lv.t}</span>${a.confirmed?"":'<span class="chip gray" style="transform:scale(.9)">疑似</span>'}</b>
+          <div class="row">${fmtClock(a.t)} 开始 · 持续 ${a.dur} 分钟</div>
+          ${a.basis?`<div class="basis">${a.basis}</div>`:""}
+          ${a.note?`<div class="note">备注：${a.note}</div>`:""}
+        </div>
+        <span class="st chip ${st.chip}">${st.t}</span>
+      </div>`;
+    });
+    list += `</div>`;
+  });
+  if(!S.alerts.length){
+    list = `<div class="empty"><span class="em">🔔</span>近 7 日没有异常告警<br>宠物状态一直很平稳</div>`;
+  }
+
+  const cooldownIds = AB_IDS.filter(id => S.cooldown[id] && Date.now()-S.cooldown[id] < 24*36e5);
+  const cooldownHtml = cooldownIds.length ? `<div class="cooldown-note">同类提示 24 小时内不重复弹出（冷却中：${cooldownIds.map(id=>MB(id).n).join("、")}），事件仍完整记录在日志中。</div>` : "";
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="wk-sum">
+        <div class="bigs">
+          <div class="big warn num">${yellowN}<small> 黄</small></div>
+          <div class="big bad num">${orangeN}<small> 橙</small></div>
+        </div>
+        <div class="desc">近 7 日分级提示${baselineReady()?"":"（基线建立中，暂缓偏离判定）"}<br>${newN?`有 ${newN} 条新告警待处理`:"全部均已处理标记"}</div>
+      </div>
+      ${cooldownHtml}
+    </div>
+    <div style="padding:0 2px;margin-top:14px;font-size:12.5px;color:var(--ink2)">告警日志<span class="num">（共 ${S.alerts.length} 条，含更早记录）</span></div>
+    ${list}
+    <div class="foot-note"><b>${DISCLAIMER}</b></div>
+  `;
+  renderBadge();
+}
+function renderBadge(){
+  const n = S.alerts.filter(a=>a.status==="new").length;
+  const b = document.getElementById("tabBadge");
+  b.hidden = !n;
+  b.textContent = n > 99 ? "99+" : n;
+}
+
+/* ---------- 我的页 ---------- */
+function renderMine(){
+  const el = document.getElementById("pg-mine");
+  const d = S.device;
+  const sigTxt = !d.online ? "—" : (d.signal > -70 ? "良好" : (d.signal > -82 ? "一般" : "弱"));
+
+  const batCells = [1,2,3,4].map(i=>{
+    const on = d.battery >= i*20 - 5;
+    return `<span class="cell ${on?"":"none"}${on && d.battery<=20?" low":""}"></span>`;
+  }).join("");
+
+  const devWarn = !d.bound
+    ? `<div class="warn-strip err">尚未绑定颈圈设备，将无法接收行为数据。可在下方完成绑定。</div>`
+    : (!d.online
+      ? `<div class="warn-strip err">设备已断开连接：请确认颈圈电量是否充足，并靠近后重试；长时间离线可重新配对，期间标签会在设备本地缓存并补传。</div>`
+      : (d.signal <= -82
+        ? `<div class="warn-strip">当前信号较弱，行为标签可能延迟或遗漏，建议让宠物保持在网关信号范围内。</div>`
+        : ""));
+
+  const bDays = baselineDays();
+  el.innerHTML = `
+    <div class="card profile">
+      <div class="ava">${faceSVG(S.species)}</div>
+      <div class="tx">
+        <div class="nm">${S.pet.name}<span class="chip acc">${SP[S.species].name}主题</span></div>
+        <div class="meta">${S.pet.breed} · ${S.pet.gender} · ${S.pet.age} · ${S.pet.weight}</div>
+        <button class="btn ghost" style="margin-top:10px;padding:6px 16px;font-size:12px" data-act="pet:edit">修改宠物信息</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>设备管理<span class="sub">${d.bound?"":"未绑定"}</span></h3>
+      <div class="dev-row"><span class="k">设备编号</span><span class="v num">${d.bound?d.id:"—"}</span></div>
+      <div class="dev-row"><span class="k">连接状态</span><span class="v">${d.bound?(d.online?`<span class="chip ok">在线</span>`:`<span class="chip gray">离线</span>`):"—"}</span></div>
+      <div class="dev-row"><span class="k">设备电量</span><span class="v battery"><span class="shell">${batCells}</span><span class="pct">${d.bound?d.battery+"%":"—"}</span></span></div>
+      <div class="dev-row"><span class="k">信号强度</span><span class="v">${d.bound&&d.online?sigTxt+` <span class="num" style="color:var(--ink2);font-weight:500">(${d.signal} dBm)</span>`:"—"}</span></div>
+      <div class="dev-row"><span class="k">固件版本</span><span class="v num">${d.bound?d.fw:"—"}</span></div>
+      ${devWarn}
+      <div class="mini-btns">
+        ${d.bound
+          ? `<button class="mini-btn" data-act="device:sheet">更换 / 绑定新设备</button>
+             <button class="mini-btn danger" data-act="device:unbind">解绑设备</button>`
+          : `<button class="mini-btn on" data-act="device:sheet">绑定设备</button>`}
+      </div>
+      <div class="mini-btns" style="margin-top:8px">
+        <span style="font-size:11px;color:var(--ink3);align-self:center">设备状态演示：</span>
+        <button class="mini-btn ${d.online&&d.bound?"on":""}" data-act="device:sim" data-v="online">在线</button>
+        <button class="mini-btn ${!d.online&&d.bound?"on":""}" data-act="device:sim" data-v="offline">离线</button>
+        <button class="mini-btn ${d.online&&d.bound&&d.signal<=-82?"on":""}" data-act="device:sim" data-v="weak">弱信号</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>告警提醒设置<span class="sub">关闭后仅记录日志，不提醒</span></h3>
+      ${AB_IDS.map(id=>{const m=MB(id);return `
+        <div class="set-row">
+          <span class="em">${m.e}</span>
+          <div class="tx"><b>${m.n}</b><span>${(m.why||"").replace(/｜/g," / ")}</span></div>
+          <span class="switch"><input type="checkbox" data-act="set:toggle" data-key="alerts.${id}" ${S.settings.alerts[id]?"checked":""} aria-label="${m.n}提醒开关"><span class="tr"></span><span class="kn"></span></span>
+        </div>`;}).join("")}
+      <div class="set-row">
+        <span class="em">🔔</span>
+        <div class="tx"><b>应用内弹窗提醒</b><span>异常发生时在页面顶部弹出提醒卡片</span></div>
+        <span class="switch"><input type="checkbox" data-act="set:toggle" data-key="popup" ${S.settings.popup?"checked":""} aria-label="弹窗提醒开关"><span class="tr"></span><span class="kn"></span></span>
+      </div>
+      <div class="set-row">
+        <span class="em">🎵</span>
+        <div class="tx"><b>提醒提示音</b><span>收到异常告警时播放短促提示音</span></div>
+        <span class="switch"><input type="checkbox" data-act="set:toggle" data-key="sound" ${S.settings.sound?"checked":""} aria-label="提示音开关"><span class="tr"></span><span class="kn"></span></span>
+      </div>
+      <div class="set-row">
+        <span class="em">🌙</span>
+        <div class="tx"><b>勿扰时段（22:00 – 7:00）</b><span>勿扰期间不弹窗，事件仍完整记录</span></div>
+        <span class="switch"><input type="checkbox" data-act="set:toggle" data-key="dnd" ${S.settings.dnd?"checked":""} aria-label="勿扰时段开关"><span class="tr"></span><span class="kn"></span></span>
+      </div>
+      <div class="set-row">
+        <span class="em">📊</span>
+        <div class="tx"><b>个体基线状态</b><span>${baselineReady()?"已建立：以近 7 日自身频次中位数为参照":"建立中（第 "+bDays+"/7 天）：此阶段仅记录，不产生偏离告警"}</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>宠物类型切换<span class="sub">切换主题与演示数据</span></h3>
+      <div class="sp-cards">
+        <button class="sp-card ${S.species==="cat"?"on":""}" data-act="sp:switch" data-sp="cat">
+          ${faceSVG("cat")}
+          <b>猫咪</b><span>喵系主题</span>
+        </button>
+        <button class="sp-card ${S.species==="dog"?"on":""}" data-act="sp:switch" data-sp="dog">
+          ${faceSVG("dog")}
+          <b>狗狗</b><span>汪系主题</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>演示控制</h3>
+      <div class="set-row">
+        <span class="em">📡</span>
+        <div class="tx"><b>演示模式</b><span>开启后每 22 秒模拟一次颈圈端侧行为推送</span></div>
+        <span class="switch"><input type="checkbox" data-act="set:toggle" data-key="demo" ${S.settings.demo?"checked":""} aria-label="演示模式开关"><span class="tr"></span><span class="kn"></span></span>
+      </div>
+      <div class="mini-btns">
+        <button class="mini-btn" data-act="demo:push">立即推送一次</button>
+        <button class="mini-btn danger" data-act="demo:reset">重置演示数据</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>关于宠爱</h3>
+      <p class="about-txt">
+        宠爱是「基于 TinyML 端侧语义提取的宠物行为异常边缘筛查系统」的移动端：颈圈在端侧完成声音与运动信号的轻量识别，仅把十余字节的语义标签（事件类型、置信度、时长、24h 频次、已确认或疑似）经蓝牙同步到 App；<b>原始音频与波形不上传、不落盘</b>，隐私风险从架构层消除。<br><br>
+        判断基准是<b>个体 7 日基线</b>——与它自己比，而不是与同品种平均值比；提示分绿、黄、橙三级，每条附触发依据，同类提示 24 小时内冷却。<br><br>
+        <b>免责声明：</b>本系统及其设备仅为宠物行为筛查辅助工具，所提供的所有行为识别结果、统计与提示信息均不构成医疗诊断，不能替代执业兽医的诊断与治疗建议。系统不做情绪判定。若宠物出现持续、反复或加重的异常行为，或伴随食欲不振、精神萎靡、发热、外伤等情况，请及时前往正规宠物医疗机构就诊。
+      </p>
+      <div style="margin-top:10px;font-size:11px;color:var(--ink3)" class="num">宠爱 ChongAi · V1.0 演示环境 · 模拟数据</div>
+    </div>
+  `;
+}
+
+/* ---------- 弹层 ---------- */
+const overlayEl = document.getElementById("overlay");
+const sheetEl = document.getElementById("sheet");
+function openSheet(title, html){
+  document.getElementById("sheetTitle").textContent = title;
+  document.getElementById("sheetBody").innerHTML = html;
+  overlayEl.classList.add("show");
+  sheetEl.classList.add("show");
+}
+function closeSheet(){
+  overlayEl.classList.remove("show");
+  sheetEl.classList.remove("show");
+}
+overlayEl.addEventListener("click", closeSheet);
+document.getElementById("sheetClose").addEventListener("click", closeSheet);
+
+function guideSheet(id){
+  const m = MB(id);
+  openSheet(`行为说明 · ${m.n}`, `
+    <span class="guide-em">${m.e}</span>
+    <div style="text-align:center;font-size:16.5px;font-weight:750">${m.n}
+      <span class="chip ${m.t==="ab"?"bad":"ok"}" style="margin-left:6px">${m.t==="ab"?"异常行为":"正常行为"}</span>
+    </div>
+    <p style="margin-top:12px;font-size:13px;line-height:1.8;color:var(--ink)">${m.d}</p>
+    ${m.why?`<div class="guide-why">${m.why.split("｜").map(w=>`<span class="chip ${m.t==="ab"?"warn":"gray"}">${w}</span>`).join("")}</div>`:""}
+    ${m.t==="ab"?`<div class="guide-advice err"><b>处置建议：</b>${m.advice}</div>`:`<div class="guide-advice"><b>说明：</b>属于正常行为，无需处理。</div>`}
+    <div class="sheet-disclaim">${DISCLAIMER}</div>
+  `);
+}
+function guideAllSheet(){
+  openSheet("行为说明库", OK_IDS.concat(AB_IDS).map(id=>{
+    const m = MB(id);
+    return `<div style="display:flex;gap:11px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)" data-act="guide" data-id="${id}" role="button" tabindex="0">
+      <span style="font-size:24px;flex:none">${m.e}</span>
+      <div style="flex:1">
+        <b style="font-size:13.5px">${m.n} <span class="chip ${m.t==="ab"?"bad":"ok"}" style="transform:scale(.88);margin-left:4px">${m.t==="ab"?"异常":"正常"}</span></b>
+        <div style="font-size:12px;color:var(--ink2);margin-top:3px;line-height:1.7">${m.d}</div>
+      </div>
+    </div>`;
+  }).join("") + `<div class="sheet-disclaim">${DISCLAIMER}</div>`);
+}
+function alertSheet(i){
+  const a = S.alerts[i];
+  if(!a) return;
+  const m = MB(a.id);
+  const lv = lvMeta(a.level);
+  const marks = [["new","新"],["watch","观察中"],["vet","已就医"],["ignore","已忽略"]];
+  openSheet(`告警详情`, `
+    <span class="guide-em">${m.e}</span>
+    <div style="text-align:center;font-size:17px;font-weight:750">${m.n}</div>
+    <div style="text-align:center;margin-top:6px" class="num">
+      <span class="chip ${lv.chip}">${lv.t}</span>
+      <span class="chip gray" style="margin-left:6px">${a.confirmed?"已确认（双模态一致）":"疑似（单模态触发）"}</span>
+    </div>
+    <div style="text-align:center;margin-top:8px" class="num">
+      <span class="chip bad">${fmtDayLabel(a.t)} ${fmtClock(a.t)}</span>
+      <span class="chip gray" style="margin-left:6px">持续 ${a.dur} 分钟</span>
+    </div>
+    ${a.basis?`<div style="margin-top:14px;background:var(--tint);border-radius:11px;padding:10px 13px;font-size:12px;color:var(--ink2);line-height:1.7">${a.basis}</div>`:""}
+    <p style="margin-top:14px;font-size:13px;line-height:1.8">${m.d}</p>
+    ${m.why?`<div class="guide-why">${m.why.split("｜").map(w=>`<span class="chip warn">${w}</span>`).join("")}</div>`:""}
+    <div class="guide-advice err"><b>处置建议：</b>${m.advice}</div>
+    <div style="margin-top:18px;font-size:11.5px;color:var(--ink2);font-weight:600">处理标记</div>
+    <div class="mark-btns">
+      ${marks.map(([k,t])=>`<button class="mini-btn ${a.status===k?"on":""}" data-act="alert:mark" data-i="${i}" data-v="${k}">${t}</button>`).join("")}
+    </div>
+    <div class="field">
+      <label for="noteTa">备注（如：已就医、观察中、用药情况）</label>
+      <textarea id="noteTa" placeholder="记录处理情况，方便复查时对照">${a.note||""}</textarea>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn" data-act="alert:save" data-i="${i}">保存备注</button>
+    </div>
+    <div class="sheet-disclaim">${DISCLAIMER}</div>
+  `);
+}
+function petEditSheet(){
+  openSheet("修改宠物信息", `
+    <div class="field"><label for="f_name">名字</label><input id="f_name" value="${S.pet.name}"></div>
+    <div class="field"><label for="f_breed">品种</label><input id="f_breed" value="${S.pet.breed}"></div>
+    <div class="field"><label for="f_age">年龄</label><input id="f_age" value="${S.pet.age}"></div>
+    <div class="field"><label for="f_weight">体重</label><input id="f_weight" value="${S.pet.weight}"></div>
+    <div class="sheet-actions"><button class="btn" data-act="pet:save">保存修改</button></div>
+  `);
+}
+function deviceSheet(){
+  openSheet("绑定颈圈设备", `
+    <p style="font-size:12.5px;color:var(--ink2);line-height:1.8">将颈圈开机并靠近手机，然后输入设备底部的编号完成绑定。绑定后颈圈经蓝牙同步行为语义标签。</p>
+    <div class="field"><label for="f_dev">设备编号</label><input id="f_dev" placeholder="如 GW-2026-A1039" value="GW-2026-A1039"></div>
+    <div class="sheet-actions">
+      <button class="btn" data-act="device:bind">开始检测并绑定</button>
+    </div>
+    <div class="sheet-disclaim">演示环境：任意编号均可绑定成功，仅用于流程演示。</div>
+  `);
+}
+
+/* ---------- toast / 确认 / 声音 ---------- */
+let toastTimer = null;
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("show"), 2600);
+}
+let cbOk = null;
+function confirmBox(title, text, onOk, yesLabel){
+  document.getElementById("cbTitle").textContent = title;
+  document.getElementById("cbText").textContent = text;
+  document.getElementById("cbYes").textContent = yesLabel || "确认";
+  cbOk = onOk;
+  document.getElementById("cbox").classList.add("show");
+}
+document.getElementById("cbNo").addEventListener("click", ()=>document.getElementById("cbox").classList.remove("show"));
+document.getElementById("cbYes").addEventListener("click", ()=>{
+  document.getElementById("cbox").classList.remove("show");
+  if(cbOk) cbOk();
+});
+function chime(){
+  if(!S.settings.sound) return;
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = "sine"; o.frequency.value = 830;
+    g.gain.setValueAtTime(.001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.18, ctx.currentTime + .02);
+    g.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + .6);
+    o.start(); o.stop(ctx.currentTime + .62);
+  }catch(e){}
+}
+
+/* ---------- 告警弹窗（含分级与触发依据） ---------- */
+const amodal = document.getElementById("amodal");
+function showAlertModal(idx){
+  const a = S.alerts[idx];
+  if(!a) return;
+  amodalOpenIdx = idx;
+  const m = MB(a.id);
+  const lv = lvMeta(a.level);
+  amodal.className = a.level==="orange" ? "lv-orange" : "lv-yellow";
+  amodal.id = "amodal";
+  document.getElementById("amEm").textContent = m.e;
+  document.getElementById("amLevel").innerHTML = `${lv.t} ${a.confirmed?"":'<span class="chip gray" style="transform:scale(.85)">疑似</span>'}`;
+  document.getElementById("amName").textContent = m.n;
+  document.getElementById("amBody").innerHTML =
+    `${fmtDayLabel(a.t)} <span class="num">${fmtClock(a.t)}</span> 开始，已持续 <span class="num">${a.dur} 分钟</span>。<br>${a.basis || ""}<br>${(m.why||"").replace(/｜/g," / ")}，建议：${m.advice}。`;
+  amodal.classList.add("show");
+}
+function hideAlertModal(){ amodal.classList.remove("show"); }
+
+/* ---------- 端侧推送模拟 ---------- */
+function pickDemoBehavior(){
+  const r = Math.random();
+  if(r < 0.12){ return AB_IDS[Math.floor(Math.random()*AB_IDS.length)]; }
+  const pool = [["sleep",25],["lightSleep",15],["rest",20],["active",20],["play",10]];
+  let x = Math.random()*90;
+  for(const [id,w] of pool){ x -= w; if(x<=0) return id; }
+  return "rest";
+}
+function pushEvent(forceId){
+  if(!S.device.bound){ toast("设备未绑定，暂无数据"); return; }
+  if(!S.device.online){ toast("设备离线，未收到新数据"); return; }
+  const id = forceId || pickDemoBehavior();
+  const m = MB(id);
+  const now = Date.now();
+  if(m.t === "ab"){
+    const dur = 5 + Math.floor(Math.random()*21);
+    const confirmed = Math.random() < .8;
+    S.records.push({ts: now, id, dur, confirmed});
+    S.count24[id] = (S.count24[id]||0) + 1;
+    /* 分级：今日频次 vs 7 日中位数（基线建立后才判定） */
+    let level = "yellow", basis = "";
+    if(baselineReady()){
+      const devs = deviations();
+      const dv = devs.find(x=>x.id===id);
+      level = dv ? dv.level : "yellow";
+      basis = basisText(dv || {id, today: dayCountOf(id, now), med: median7(id), level, ratio:0});
+    }else{
+      basis = "基线建立中：仅记录事件，暂不判定偏离（第 "+baselineDays()+"/7 天）。";
+    }
+    S.alerts.unshift({t: now, id, dur, level, basis, status:"new", note:"", confirmed});
+    S.current = {id, since: now};
+    save();
+    const idx = 0;
+    /* 弹窗判定：分类开关 + 弹窗开关 + 勿扰 + 24h 冷却 */
+    const cd = S.cooldown[id] && (now - S.cooldown[id] < 24*36e5);
+    const hour = new Date().getHours();
+    const dndOn = S.settings.dnd && (hour>=22 || hour<7);
+    if(!S.settings.alerts[id]){ toast(`「${m.n}」已记录到日志（该类提醒已关闭）`); }
+    else if(dndOn){ toast(`勿扰时段：「${m.n}」已记录到日志，不打扰`); }
+    else if(cd){ toast(`同类提示 24h 内已提醒过，「${m.n}」仅记录到日志`); }
+    else if(S.settings.popup){ showAlertModal(idx); S.cooldown[id] = now; }
+    else { toast(`「${m.n}」已记录到告警日志`); }
+    chime();
+  } else {
+    S.records.push({ts: now, id, dur: 10 + Math.floor(Math.random()*50)});
+    S.current = {id, since: now};
+    save();
+    toast(`更新：${m.n} ${SP[S.species].wave}`);
+  }
+  renderAll();
+}
+
+/* ---------- 全局渲染 ---------- */
+function renderAll(){
+  renderHome(); renderRecords(); renderAlerts(); renderMine(); renderDeviceChip(); renderBadge();
+}
+
+/* ---------- 页签切换 ---------- */
+const tabs = document.querySelectorAll("#tabbar button");
+function switchTab(name){
+  tabs.forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("on"));
+  const map = {home:"pg-home", records:"pg-records", alerts:"pg-alerts", mine:"pg-mine"};
+  document.getElementById(map[name]).classList.add("on");
+  document.getElementById("main").scrollTop = 0;
+}
+tabs.forEach(b => b.addEventListener("click", ()=>switchTab(b.dataset.tab)));
+
+/* ---------- 动作分发 ---------- */
+document.addEventListener("click", function(ev){
+  const btn = ev.target.closest("[data-act]");
+  if(!btn) return;
+  const act = btn.dataset.act;
+
+  if(act === "ob:pick"){
+    const sp = btn.dataset.sp;
+    seed(sp);
+    document.getElementById("onboard").classList.remove("show");
+    renderAll();
+    toast(SP[sp].intro);
+    return;
+  }
+  if(!S || !S.species) return;
+
+  if(act === "guide"){ guideSheet(btn.dataset.id); return; }
+  if(act === "guide-all"){ guideAllSheet(); return; }
+  if(act === "alert:open"){ alertSheet(+btn.dataset.i); return; }
+  if(act === "alert:mark"){
+    const i = +btn.dataset.i;
+    if(S.alerts[i]){ S.alerts[i].status = btn.dataset.v; save(); alertSheet(i); renderAlerts(); }
+    return;
+  }
+  if(act === "alert:save"){
+    const i = +btn.dataset.i;
+    if(S.alerts[i]){
+      const ta = document.getElementById("noteTa");
+      S.alerts[i].note = (ta ? ta.value : "").trim();
+      save(); closeSheet(); renderAlerts();
+      toast("已保存处理备注");
+    }
+    return;
+  }
+  if(act === "pet:edit"){ petEditSheet(); return; }
+  if(act === "pet:save"){
+    const v = id => (document.getElementById(id).value || "").trim();
+    S.pet.name = v("f_name") || S.pet.name;
+    S.pet.breed = v("f_breed") || S.pet.breed;
+    S.pet.age = v("f_age") || S.pet.age;
+    S.pet.weight = v("f_weight") || S.pet.weight;
+    save(); closeSheet(); renderAll();
+    toast("宠物信息已更新");
+    return;
+  }
+  if(act === "sp:switch"){
+    const sp = btn.dataset.sp;
+    if(sp === S.species) return;
+    confirmBox("切换宠物类型",
+      "将切换到「"+SP[sp].name+"」主题：图标、装饰与配色全套更换，演示档案与数据重置（如已自定义宠物信息需重新填写）。确定切换？",
+      function(){
+        seed(sp);
+        renderAll();
+        toast(SP[sp].intro);
+      }, "切换");
+    return;
+  }
+  if(act === "device:sheet"){ deviceSheet(); return; }
+  if(act === "device:bind"){
+    const inp = document.getElementById("f_dev");
+    const no = (inp ? inp.value.trim() : "") || "GW-2026-" + Math.random().toString(36).slice(2,6).toUpperCase();
+    btn.disabled = true; btn.textContent = "正在检测设备…";
+    setTimeout(function(){
+      S.device = {id: no, bound: true, online: true, battery: 76, signal: -55, fw: "V2.3.1"};
+      save(); closeSheet(); renderAll();
+      toast("设备绑定成功：" + no);
+    }, 1400);
+    return;
+  }
+  if(act === "device:unbind"){
+    confirmBox("解绑设备", "解绑后「" + S.pet.name + "」的行为数据将停止同步，历史记录保留。确定解绑？", function(){
+      S.device.bound = false; S.device.online = false;
+      save(); renderAll();
+      toast("设备已解绑");
+    }, "解绑");
+    return;
+  }
+  if(act === "device:sim"){
+    const v = btn.dataset.v;
+    if(v === "online"){ S.device.online = true; S.device.signal = -58; }
+    if(v === "offline"){ S.device.online = false; }
+    if(v === "weak"){ S.device.online = true; S.device.signal = -88; }
+    save(); renderAll();
+    toast("演示：设备状态已切换（" + (v === "online" ? "在线" : v === "offline" ? "离线" : "弱信号") + "）");
+    return;
+  }
+  if(act === "set:toggle"){
+    const key = btn.dataset.key;
+    if(key && key.indexOf("alerts.") === 0){
+      const id = key.slice(7);
+      S.settings.alerts[id] = btn.checked;
+    } else if(key in S.settings){
+      S.settings[key] = btn.checked;
+    }
+    save();
+    return;
+  }
+  if(act === "demo:push"){
+    if(!S.settings.demo){ toast("演示模式已关闭，可在「我的」中开启"); return; }
+    pushEvent();
+    return;
+  }
+  if(act === "demo:reset"){
+    confirmBox("重置演示数据", "将重新生成近 7 天的演示记录与告警，当前的标记和备注会被清空。", function(){
+      const sp = S.species;
+      seed(sp);
+      renderAll();
+      toast("演示数据已重置");
+    }, "重置");
+    return;
+  }
+  if(act === "date"){ selDate = +btn.dataset.i; renderRecords(); return; }
+  if(act === "am:ok"){ hideAlertModal(); return; }
+  if(act === "am:detail"){
+    hideAlertModal();
+    if(amodalOpenIdx >= 0){
+      switchTab("alerts");
+      alertSheet(amodalOpenIdx);
+    }
+    return;
+  }
+});
+
+/* 键盘可达性 */
+document.addEventListener("keydown", function(ev){
+  if((ev.key === "Enter" || ev.key === " ") && ev.target.matches("[role=button][data-act]")){
+    ev.preventDefault();
+    ev.target.click();
+  }
+});
+
+/* ---------- 时钟：动态相对时间 ---------- */
+setInterval(function(){
+  if(S && S.species && document.getElementById("pg-home").classList.contains("on")){
+    renderHome();
+  }
+}, 60000);
+
+/* ---------- 设备电量缓降（演示） ---------- */
+setInterval(function(){
+  if(!S || !S.species || !S.device.bound || !S.device.online) return;
+  if(S.device.battery > 5 && Math.random() < .5){
+    S.device.battery -= 1;
+    if(Math.random() < .4) S.device.signal = Math.max(-90, Math.min(-48, S.device.signal + (Math.random()*6-3)));
+    save();
+    renderDeviceChip();
+    if(document.getElementById("pg-mine").classList.contains("on")) renderMine();
+  }
+}, 45000);
+
+/* ---------- 演示推送心跳 ---------- */
+setInterval(function(){
+  if(S && S.species && S.settings.demo && S.device.bound && S.device.online){
+    pushEvent();
+  }
+}, 22000);
+
+/* ---------- 启动 ---------- */
+(function boot(){
+  S = load();
+  if(!S){ S = defaultState(null); }
+  applySpeciesTheme();
+  if(S.species){
+    renderAll();
+  }else{
+    /* 首开：先选猫/狗 */
+    document.getElementById("onboard").classList.add("show");
+    document.getElementById("brandLogo").innerHTML = faceSVG("dog");
+    const obFaces = document.querySelectorAll("#onboard .ob-face");
+    obFaces.forEach(el => { el.innerHTML = faceSVG(el.dataset.face === "cat" ? "cat" : "dog"); });
+    renderDeviceChip();
+  }
+})();
+</script>
+</body>
+</html>
